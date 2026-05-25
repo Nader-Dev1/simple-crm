@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام اليومية</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<div class="header">
+  <div class="header-logo">
+    <div class="icon">ي</div>
+    <div>
+      <h1>نظام اليومية</h1>
+      <p>إدخال وتتبع البيانات اليومية</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="date-badge" title="تغيير التاريخ">
+      📅 <input type="date" id="active-date" />
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="saveCurrentDay()">💾 حفظ اليوم</button>
+  </div>
+</div>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('appt')" id="tab-appt">📅 المواعيد <span class="tab-count" id="cnt-appt">0</span></button>
+  <button class="tab-btn" onclick="switchTab('exp')" id="tab-exp">📤 المصروفات <span class="tab-count" id="cnt-exp">0</span></button>
+  <button class="tab-btn" onclick="switchTab('inc')" id="tab-inc">📥 الإيرادات <span class="tab-count" id="cnt-inc">0</span></button>
+  <button class="tab-btn" onclick="switchTab('inv')" id="tab-inv">📦 المخزون <span class="tab-count" id="cnt-inv">0</span></button>
+  <button class="tab-btn" onclick="switchTab('report')" id="tab-report">📊 التقرير</button>
+  <button class="tab-btn" onclick="switchTab('history')" id="tab-history">🗂 السجل</button>
+</div>
+
+<div class="main">
+  <div class="content">
+
+    <!-- APPOINTMENTS -->
+    <div class="tab-panel active" id="panel-appt">
+      <div class="card">
+        <div class="card-head"><h3>➕ إضافة موعد جديد</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label>اسم العميل *</label><input id="a-client" placeholder="مثال: أبو محمد" /></div>
+            <div class="form-group"><label>رقم الهاتف</label><input id="a-phone" placeholder="05xxxxxxxx" dir="ltr" /></div>
+            <div class="form-group"><label>الموقع / الحي</label><input id="a-loc" placeholder="مثال: حي الشفاء" /></div>
+            <div class="form-group"><label>نوع الخدمة *</label><input id="a-service" placeholder="مثال: تركيب كاميرا" list="services-list" />
+              <datalist id="services-list">
+                <option value="تركيب كاميرا"><option value="توريد وتركيب انتركوم"><option value="ربط الكاميرات بالجوال">
+                <option value="تركيب الانتركوم"><option value="صيانة كاميرات"><option value="توريد معدات">
+              </datalist>
+            </div>
+            <div class="form-group"><label>الحالة</label>
+              <select id="a-status">
+                <option value="تم التنفيذ">تم التنفيذ</option>
+                <option value="قيد التنفيذ">قيد التنفيذ</option>
+                <option value="مؤجل">مؤجل</option>
+                <option value="ملغي">ملغي</option>
+              </select>
+            </div>
+            <div class="form-group"><label>المبلغ (ر.س)</label><input id="a-amount" type="number" placeholder="0" /></div>
+            <div class="form-group"><label>طريقة الدفع</label>
+              <select id="a-pay">
+                <option value="نقدي">نقدي</option>
+                <option value="تحويل">تحويل</option>
+                <option value="شبكة">شبكة</option>
+                <option value="تم الدفع مسبقاً">تم الدفع مسبقاً</option>
+                <option value="آجل">آجل</option>
+              </select>
+            </div>
+            <div class="form-group"><label>ملاحظات</label><input id="a-note" placeholder="أي ملاحظات إضافية" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="addRow('appt')">➕ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>📋 قائمة المواعيد</h3><span id="appt-total-badge" style="font-size:12px;opacity:.8"></span></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap">
+            <table><thead><tr><th>#</th><th>العميل</th><th>الهاتف</th><th>الموقع</th><th>الخدمة</th><th>الحالة</th><th>المبلغ</th><th>الدفع</th><th>ملاحظات</th><th></th></tr></thead>
+            <tbody id="appt-table"><tr><td colspan="10" class="empty"><div class="e-icon">📅</div><p>لا توجد مواعيد بعد</p></td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="tab-panel" id="panel-exp">
+      <div class="card">
+        <div class="card-head"><h3>➕ إضافة مصروف أو مشتريات</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label>البيان *</label><input id="e-name" placeholder="مثال: بكج كاميرات" /></div>
+            <div class="form-group"><label>الشركة / المورد</label><input id="e-company" placeholder="مثال: بلاد الامتياز" /></div>
+            <div class="form-group"><label>المبلغ (ر.س) *</label><input id="e-amount" type="number" step="0.01" placeholder="0.00" /></div>
+            <div class="form-group"><label>النوع</label>
+              <select id="e-type">
+                <option value="مشتريات">مشتريات</option>
+                <option value="مصروف تشغيل">مصروف تشغيل</option>
+                <option value="وقود">وقود</option>
+                <option value="رواتب">رواتب</option>
+                <option value="أخرى">أخرى</option>
+              </select>
+            </div>
+            <div class="form-group"><label>طريقة الدفع</label>
+              <select id="e-pay"><option value="نقدي">نقدي</option><option value="تحويل">تحويل</option><option value="شبكة">شبكة</option></select>
+            </div>
+            <div class="form-group"><label>ملاحظات</label><input id="e-note" placeholder="اختياري" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="addRow('exp')">➕ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>📋 قائمة المصروفات</h3><span id="exp-total-badge" style="font-size:12px;opacity:.8"></span></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap">
+            <table><thead><tr><th>#</th><th>البيان</th><th>المورد</th><th>النوع</th><th>المبلغ</th><th>الدفع</th><th>ملاحظات</th><th></th></tr></thead>
+            <tbody id="exp-table"><tr><td colspan="8" class="empty"><div class="e-icon">📤</div><p>لا توجد مصروفات بعد</p></td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INCOME -->
+    <div class="tab-panel" id="panel-inc">
+      <div class="card">
+        <div class="card-head"><h3>➕ إضافة إيراد أو مبيعات</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label>البيان *</label><input id="i-name" placeholder="مثال: تركيب انتركوم" /></div>
+            <div class="form-group"><label>اسم العميل</label><input id="i-client" placeholder="مثال: أبو عبدالعزيز" /></div>
+            <div class="form-group"><label>المبلغ (ر.س) *</label><input id="i-amount" type="number" step="0.01" placeholder="0.00" /></div>
+            <div class="form-group"><label>النوع</label>
+              <select id="i-type"><option value="خدمة">خدمة</option><option value="توريد">توريد</option><option value="صيانة">صيانة</option><option value="أخرى">أخرى</option></select>
+            </div>
+            <div class="form-group"><label>طريقة الدفع</label>
+              <select id="i-pay"><option value="نقدي">نقدي</option><option value="تحويل">تحويل</option><option value="شبكة">شبكة</option><option value="آجل">آجل</option></select>
+            </div>
+            <div class="form-group"><label>ملاحظات</label><input id="i-note" placeholder="اختياري" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="addRow('inc')">➕ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>📋 قائمة الإيرادات</h3><span id="inc-total-badge" style="font-size:12px;opacity:.8"></span></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap">
+            <table><thead><tr><th>#</th><th>البيان</th><th>العميل</th><th>النوع</th><th>المبلغ</th><th>الدفع</th><th>ملاحظات</th><th></th></tr></thead>
+            <tbody id="inc-table"><tr><td colspan="8" class="empty"><div class="e-icon">📥</div><p>لا توجد إيرادات بعد</p></td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="tab-panel" id="panel-inv">
+      <div class="card">
+        <div class="card-head"><h3>➕ إضافة صنف مستلم</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label>اسم المنتج *</label><input id="v-name" placeholder="مثال: محمول" list="inv-list" />
+              <datalist id="inv-list">
+                <option value="محمول"><option value="بكس"><option value="كنكتر"><option value="فيديو بالون">
+                <option value="كلبس"><option value="فيش ثلاثي"><option value="سلك كهرباء"><option value="HD.m">
+                <option value="لي جرجور"><option value="كات 6">
+              </datalist>
+            </div>
+            <div class="form-group"><label>الكمية *</label><input id="v-qty" type="number" placeholder="0" /></div>
+            <div class="form-group"><label>المتبقي</label><input id="v-rem" type="number" placeholder="مثل الكمية" /></div>
+            <div class="form-group"><label>الوحدة</label><input id="v-unit" placeholder="مثال: حبة، متر، كرتون" /></div>
+            <div class="form-group"><label>المورد</label><input id="v-sup" placeholder="اختياري" /></div>
+            <div class="form-group"><label>ملاحظات</label><input id="v-note" placeholder="اختياري" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="addRow('inv')">➕ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>📦 قائمة المخزون المستلم</h3></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap">
+            <table><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>المتبقي</th><th>الوحدة</th><th>المورد</th><th>ملاحظات</th><th></th></tr></thead>
+            <tbody id="inv-table"><tr><td colspan="8" class="empty"><div class="e-icon">📦</div><p>لا توجد أصناف بعد</p></td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="tab-panel" id="panel-report">
+      <div class="days-header">
+        <h2 id="report-title">تقرير اليوم</h2>
+        <div class="export-row">
+          <button class="btn btn-success" onclick="exportExcel()">⬇ تصدير Excel</button>
+          <button class="btn btn-red" onclick="exportPDF()">⬇ تصدير PDF</button>
+          <button class="btn btn-outline" onclick="printReport()">🖨 طباعة</button>
+        </div>
+      </div>
+
+      <div class="stat-row" id="stat-row"></div>
+      <div id="net-box-container"></div>
+
+      <div class="card">
+        <div class="card-head"><h3>📅 المواعيد</h3></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap">
+            <table><thead><tr><th>#</th><th>العميل</th><th>الهاتف</th><th>الموقع</th><th>الخدمة</th><th>الحالة</th><th>المبلغ</th><th>الدفع</th></tr></thead>
+            <tbody id="r-appt"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card">
+          <div class="card-head"><h3>📤 المصروفات</h3></div>
+          <div class="card-body" style="padding:0">
+            <div class="tbl-wrap">
+              <table><thead><tr><th>البيان</th><th>النوع</th><th>المبلغ</th></tr></thead>
+              <tbody id="r-exp"></tbody></table>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>📥 الإيرادات</h3></div>
+          <div class="card-body" style="padding:0">
+            <div class="tbl-wrap">
+              <table><thead><tr><th>البيان</th><th>النوع</th><th>المبلغ</th></tr></thead>
+              <tbody id="r-inc"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h3>📦 المخزون</h3></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap">
+            <table><thead><tr><th>المنتج</th><th>الكمية</th><th>المتبقي</th><th>الوحدة</th><th>المورد</th></tr></thead>
+            <tbody id="r-inv"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="tab-panel" id="panel-history">
+      <div class="days-header">
+        <h2>🗂 سجل الأيام</h2>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-success btn-sm" onclick="exportAllExcel()">⬇ تصدير الكل Excel</button>
+          <button class="btn btn-outline btn-sm" onclick="clearAll()" style="color:var(--red);border-color:var(--red)">🗑 مسح الكل</button>
+        </div>
+      </div>
+      <div class="history-grid" id="history-grid"></div>
+    </div>
+
+  </div><!-- end content -->
+
+  <div class="sidebar">
+    <div class="sidebar-header">الأيام المحفوظة</div>
+    <div id="sidebar-days"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<footer class="dev-footer">
+  <p>
+    جميع الحقوق محفوظة © 2026 — تطوير بواسطة 
+    <strong><a href="https://www.linkedin.com/in/nader-elsayed-5658b3156/" target="_blank">نادر السيد </a></strong>  
+  </p>
+</footer>
+
+
+<script src="script.js"></script>
+</body>
+</html>
